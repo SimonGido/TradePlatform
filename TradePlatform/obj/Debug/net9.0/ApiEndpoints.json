@@ -1,0 +1,72 @@
+[
+  {
+    "ContainingType": "TradePlatform.Binodex.Backend.Endpoints.HttpEndpoints\u002B\u003C\u003Ec",
+    "Method": "\u003CMapHttpEndpoints\u003Eb__0_2",
+    "RelativePath": "api/assets",
+    "HttpMethod": "GET",
+    "IsController": false,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": [
+      {
+        "Type": "System.Void",
+        "MediaTypes": [],
+        "StatusCode": 200
+      }
+    ]
+  },
+  {
+    "ContainingType": "TradePlatform.Binodex.Backend.Endpoints.HttpEndpoints\u002B\u003C\u003Ec",
+    "Method": "\u003CMapHttpEndpoints\u003Eb__0_1",
+    "RelativePath": "api/candles",
+    "HttpMethod": "POST",
+    "IsController": false,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "config",
+        "Type": "TradePlatform.Binodex.Configuration.CandleHttpConfiguration",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": [
+      {
+        "Type": "System.Void",
+        "MediaTypes": [],
+        "StatusCode": 200
+      }
+    ]
+  },
+  {
+    "ContainingType": "TradePlatform.Binodex.Backend.Endpoints.HttpEndpoints\u002B\u003C\u003Ec",
+    "Method": "\u003CMapHttpEndpoints\u003Eb__0_0",
+    "RelativePath": "api/health",
+    "HttpMethod": "GET",
+    "IsController": false,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": [
+      {
+        "Type": "System.Void",
+        "MediaTypes": [],
+        "StatusCode": 200
+      }
+    ]
+  },
+  {
+    "ContainingType": "TradePlatform.Binodex.Backend.Endpoints.HttpEndpoints\u002B\u003C\u003Ec",
+    "Method": "\u003CMapHttpEndpoints\u003Eb__0_3",
+    "RelativePath": "api/intervals",
+    "HttpMethod": "GET",
+    "IsController": false,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": [
+      {
+        "Type": "System.Void",
+        "MediaTypes": [],
+        "StatusCode": 200
+      }
+    ]
+  }
+]

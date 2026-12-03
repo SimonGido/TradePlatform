@@ -1,0 +1,145 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|c:\\users\\simon\\documents\\projects\\tradeplatform\\tradeplatform\\binodex\\services\\binodexhttpclient.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|solutionrelative:tradeplatform\\binodex\\services\\binodexhttpclient.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|c:\\users\\simon\\documents\\projects\\tradeplatform\\tradeplatform\\binodex\\services\\binodexwebsocketclient.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|solutionrelative:tradeplatform\\binodex\\services\\binodexwebsocketclient.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|c:\\users\\simon\\documents\\projects\\tradeplatform\\tradeplatform\\binodex\\backend\\endpoints\\httpendpoints.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|solutionrelative:tradeplatform\\binodex\\backend\\endpoints\\httpendpoints.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|c:\\users\\simon\\documents\\projects\\tradeplatform\\tradeplatform\\binodex\\backend\\services\\candlewebsockethub.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|solutionrelative:tradeplatform\\binodex\\backend\\services\\candlewebsockethub.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|c:\\users\\simon\\documents\\projects\\tradeplatform\\tradeplatform\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|solutionrelative:tradeplatform\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|c:\\users\\simon\\documents\\projects\\tradeplatform\\tradeplatform\\binodex\\configuration\\binodexconfiguration.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|solutionrelative:tradeplatform\\binodex\\configuration\\binodexconfiguration.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|c:\\users\\simon\\documents\\projects\\tradeplatform\\tradeplatform\\binodex\\backend\\endpoints\\websocketendpoints.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{02C66AAC-1832-40F6-88C9-C40C578478DA}|TradePlatform\\TradePlatform.csproj|solutionrelative:tradeplatform\\binodex\\backend\\endpoints\\websocketendpoints.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 160,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "BinodexWebSocketClient.cs",
+              "DocumentMoniker": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Services\\BinodexWebSocketClient.cs",
+              "RelativeDocumentMoniker": "TradePlatform\\Binodex\\Services\\BinodexWebSocketClient.cs",
+              "ToolTip": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Services\\BinodexWebSocketClient.cs",
+              "RelativeToolTip": "TradePlatform\\Binodex\\Services\\BinodexWebSocketClient.cs",
+              "ViewState": "AgIAADMAAAAAAAAAAAAAwFoAAAAMAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-02T21:56:58.134Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "BinodexConfiguration.cs",
+              "DocumentMoniker": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Configuration\\BinodexConfiguration.cs",
+              "RelativeDocumentMoniker": "TradePlatform\\Binodex\\Configuration\\BinodexConfiguration.cs",
+              "ToolTip": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Configuration\\BinodexConfiguration.cs",
+              "RelativeToolTip": "TradePlatform\\Binodex\\Configuration\\BinodexConfiguration.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAqwBAAAAArAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-02T18:41:05.388Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Program.cs",
+              "RelativeDocumentMoniker": "TradePlatform\\Program.cs",
+              "ToolTip": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Program.cs",
+              "RelativeToolTip": "TradePlatform\\Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAB8AAAA1AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-02T18:40:45.186Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "HttpEndpoints.cs",
+              "DocumentMoniker": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Backend\\Endpoints\\HttpEndpoints.cs",
+              "RelativeDocumentMoniker": "TradePlatform\\Binodex\\Backend\\Endpoints\\HttpEndpoints.cs",
+              "ToolTip": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Backend\\Endpoints\\HttpEndpoints.cs",
+              "RelativeToolTip": "TradePlatform\\Binodex\\Backend\\Endpoints\\HttpEndpoints.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAB0AAAAMAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-03T07:05:38.928Z",
+              "EditorCaption": ""
+            }
+          ]
+        },
+        {
+          "DockedWidth": 240,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "BinodexHttpClient.cs",
+              "DocumentMoniker": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Services\\BinodexHttpClient.cs",
+              "RelativeDocumentMoniker": "TradePlatform\\Binodex\\Services\\BinodexHttpClient.cs",
+              "ToolTip": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Services\\BinodexHttpClient.cs",
+              "RelativeToolTip": "TradePlatform\\Binodex\\Services\\BinodexHttpClient.cs",
+              "ViewState": "AgIAAHQAAAAAAAAAAAAtwI0AAAAZAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-03T08:40:29.869Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "WebSocketEndpoints.cs",
+              "DocumentMoniker": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Backend\\Endpoints\\WebSocketEndpoints.cs",
+              "RelativeDocumentMoniker": "TradePlatform\\Binodex\\Backend\\Endpoints\\WebSocketEndpoints.cs",
+              "ToolTip": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Backend\\Endpoints\\WebSocketEndpoints.cs",
+              "RelativeToolTip": "TradePlatform\\Binodex\\Backend\\Endpoints\\WebSocketEndpoints.cs",
+              "ViewState": "AgIAAEkAAAAAAAAAAAAgwDwAAAAXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-02T20:29:46.767Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "CandleWebsocketHub.cs",
+              "DocumentMoniker": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Backend\\Services\\CandleWebsocketHub.cs",
+              "RelativeDocumentMoniker": "TradePlatform\\Binodex\\Backend\\Services\\CandleWebsocketHub.cs",
+              "ToolTip": "C:\\Users\\simon\\Documents\\Projects\\TradePlatform\\TradePlatform\\Binodex\\Backend\\Services\\CandleWebsocketHub.cs",
+              "RelativeToolTip": "TradePlatform\\Binodex\\Backend\\Services\\CandleWebsocketHub.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAACgAAAAIAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-02T19:58:46.065Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

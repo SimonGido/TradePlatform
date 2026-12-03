@@ -1,0 +1,273 @@
+:root {
+  --bg: #0b0e14;
+  --bg-secondary: #131722;
+  --text: #d1d4dc;
+  --text-secondary: #787b86;
+  --border: #252a37;
+}
+
+:root.light {
+  --bg: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --text: #131722;
+  --text-secondary: #787b86;
+  --border: #e0e3eb;
+}
+
+body { background: var(--bg); color: var(--text); }
+.header, .chart-section, .panel, .footer { background: var(--bg-secondary); border-color: var(--border); }
+.chart-subtitle, .price-label, .panel-heading, .chart-footer, .footer { color: var(--text-secondary); }
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b0e14;
+  color: #d1d4dc;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+}
+
+.header {
+  height: 65px;
+  background: #131722;
+  border-bottom: 1px solid #252a37;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 25px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.brand-icon {
+  background: #26a69a;
+  color: white;
+  padding: 7px 11px;
+  border-radius: 6px;
+}
+
+.live-label {
+  font-size: 10px;
+  color: #787b86;
+}
+
+.market {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.market-name {
+  font-weight: 700;
+}
+
+.market-type {
+  color: #26a69a;
+  font-size: 10px;
+  border: 1px solid #26a69a;
+  padding: 4px 7px;
+  border-radius: 4px;
+}
+
+.connection {
+  color: #26a69a;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef5350;
+}
+
+.dot.active {
+  background: #26a69a;
+  box-shadow: 0 0 8px #26a69a;
+}
+
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 15px;
+  padding: 15px 15px 15px 5px;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.chart-section {
+  background: #131722;
+  border: 1px solid #252a37;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.chart-toolbar {
+  height: 80px;
+  padding: 15px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #252a37;
+}
+
+.chart-title {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.chart-subtitle,
+.price-label {
+  color: #787b86;
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.price-info {
+  text-align: right;
+}
+
+.price {
+  color: #26a69a;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.chart-container {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.chart-container > div {
+  max-height: 100% !important;
+}
+
+.chart-footer {
+  height: 35px;
+  border-top: 1px solid #252a37;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15px;
+  color: #787b86;
+  font-size: 10px;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.panel {
+  background: #131722;
+  border: 1px solid #252a37;
+  border-radius: 8px;
+  padding: 18px;
+}
+
+.panel-heading {
+  font-size: 11px;
+  color: #787b86;
+  font-weight: bold;
+  letter-spacing: 1px;
+  margin-bottom: 20px;
+}
+
+.stat,
+.platform-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid #252a37;
+  font-size: 12px;
+}
+
+.stat:last-child,
+.platform-status:last-child {
+  border-bottom: none;
+}
+
+.stat span,
+.platform-status span:first-child {
+  color: #787b86;
+}
+
+.green {
+  color: #26a69a;
+}
+
+.red {
+  color: #ef5350;
+}
+
+.footer {
+  height: 35px;
+  background: #131722;
+  border-top: 1px solid #252a37;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #787b86;
+  font-size: 10px;
+}
+
+@media (max-width: 800px) {
+  .main {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .market {
+    display: none;
+  }
+}
+
+@media (max-width: 500px) {
+  .sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .header {
+    padding: 0 12px;
+  }
+
+  .chart-footer {
+    font-size: 8px;
+  }
+}
