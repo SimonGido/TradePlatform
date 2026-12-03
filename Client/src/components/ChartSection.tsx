@@ -14,6 +14,7 @@ import { createSeriesMarkers } from 'lightweight-charts'
 import { HistogramSeries } from 'lightweight-charts'
 import { calculateSqueezeMomentum } from '../utils/squeezeMomentum'
 import { calculateAtrBands, type SourceType } from '../utils/atrBands'
+import { usePersistedState } from '../hooks/usePersistedState'
 
 type Props = {
   candles: GraphicCandle[]
@@ -50,31 +51,32 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
 
     const last = candles[candles.length - 1]
     const isPositive = candles.length > 0 ? last.close >= last.open : true
-    const [kcLength, setKcLength] = useState(20)
-    const [kcMult, setKcMult] = useState(1.618)
-    const [atrColor, setAtrColor] = useState('#2196f3')
+
+
+    const [atrBandsLength, setAtrBandsLength] = usePersistedState('atrBandsLength', 20)
+    const [atrBandsMult, setAtrBandsMult] = usePersistedState('atrBandsMult', 1.618)
+    const [atrColor, setAtrColor] = usePersistedState('atrColor', '#2196f3')
+    const [showRibbons, setShowRibbons] = usePersistedState('showRibbons', true)
+    const [showAtrBands, setShowAtrBands] = usePersistedState('showAtrBands', true)
+    const [squeezeLength, setSqueezeLength] = usePersistedState('squeezeLength', 20)
+    const [squeezeBbMult, setSqueezeBbMult] = usePersistedState('squeezeBbMult', 2.0)
+    const [squeezeKcMult, setSqueezeKcMult] = usePersistedState('squeezeKcMult', 1.5)
+    const [showSqueeze, setShowSqueeze] = usePersistedState('showSqueeze', true)
+    const [showAtr, setShowAtr] = usePersistedState('showAtr', true)
+    const [atrPeriod, setAtrPeriod] = usePersistedState('atrPeriod', 14)
+    const [atrSourceUpper, setAtrSourceUpper] = usePersistedState<SourceType>('atrSourceUpper', 'close')
+    const [atrSourceLower, setAtrSourceLower] = usePersistedState<SourceType>('atrSourceLower', 'close')
+    const [atrMultUpper, setAtrMultUpper] = usePersistedState('atrMultUpper', 2.0)
+    const [atrMultLower, setAtrMultLower] = usePersistedState('atrMultLower', 2.0)
+    const [ribbonLength, setRibbonLength] = usePersistedState('ribbonLength', 20)
+    const [ribbonMult, setRibbonMult] = usePersistedState('ribbonMult', 2.0)
+
+
     const [atrSettingsOpen, setAtrSettingsOpen] = useState(false)
-
-    const [showRibbons, setShowRibbons] = useState(true)
-    const [showAtrBands, setShowAtrBands] = useState(true)
-    const [dropdownOpen, setDropdownOpen] = useState(false)
-    const [ribbonLength, setRibbonLength] = useState(20)
-    const [ribbonMult, setRibbonMult] = useState(2.0)
-    const [ribbonSettingsOpen, setRibbonSettingsOpen] = useState(false)
-
-    const [squeezeLength, setSqueezeLength] = useState(20)
-    const [squeezeBbMult, setSqueezeBbMult] = useState(2.0)
-    const [squeezeKcMult, setSqueezeKcMult] = useState(1.5)
-    const [showSqueeze, setShowSqueeze] = useState(true)
-    const [squeezeSettingsOpen, setSqueezeSettingsOpen] = useState(false)
-
-    const [showAtr, setShowAtr] = useState(true)
-    const [atrPeriod, setAtrPeriod] = useState(14)
-    const [atrSourceUpper, setAtrSourceUpper] = useState<SourceType>('close')
-    const [atrSourceLower, setAtrSourceLower] = useState<SourceType>('close')
-    const [atrMultUpper, setAtrMultUpper] = useState(2.0)
-    const [atrMultLower, setAtrMultLower] = useState(2.0)
     const [atrSettingsOpen2, setAtrSettingsOpen2] = useState(false)
+    const [dropdownOpen, setDropdownOpen] = useState(false)
+    const [ribbonSettingsOpen, setRibbonSettingsOpen] = useState(false)
+    const [squeezeSettingsOpen, setSqueezeSettingsOpen] = useState(false)
 
     useEffect(() => {
         if (!chartContainer.current) return
@@ -242,7 +244,7 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
             markersRef.current?.setMarkers([])
             return
         }
-        const bands = calculateRollingAtrBands(candles, kcLength, kcMult, 10)
+        const bands = calculateRollingAtrBands(candles, atrBandsLength, atrBandsMult, 10)
         upperSeriesRef.current.applyOptions({ color: atrColor })
         lowerSeriesRef.current.applyOptions({ color: atrColor })
 
@@ -252,7 +254,7 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
         lowerSeriesRef.current.setData(
             bands.map(b => ({ time: b.time as any, value: b.lower }))
         )
-    }, [candles, kcLength, kcMult, showAtrBands, atrColor])
+    }, [candles, atrBandsLength, atrBandsMult, showAtrBands, atrColor])
 
 
     useEffect(() => {
@@ -292,7 +294,7 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
             markersRef.current?.setMarkers([])
             return
         }
-        const bands = calculateRollingAtrBands(candles, kcLength, kcMult, 10)
+        const bands = calculateRollingAtrBands(candles, atrBandsLength, atrBandsMult, 10)
 
         // v useEffect:
         if (seriesRef.current) {
@@ -314,7 +316,7 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
               markersRef.current.setMarkers(markers)
             }
         }
-    }, [candles, kcLength, kcMult, showAtrBands])
+    }, [candles, atrBandsLength, atrBandsMult, showAtrBands])
 
     useEffect(() => {
         if (!histogramSeriesRef.current || candles.length < 30) return
@@ -707,8 +709,8 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
                   type="number"
                   min={5}
                   max={100}
-                  value={kcLength}
-                  onChange={e => setKcLength(Number(e.target.value))}
+                  value={atrBandsLength}
+                  onChange={e => setAtrBandsLength(Number(e.target.value))}
                   style={{
                     width: '100%',
                     background: '#131722',
@@ -729,8 +731,8 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
                   min={0.5}
                   max={5}
                   step={0.1}
-                  value={kcMult}
-                  onChange={e => setKcMult(Number(e.target.value))}
+                  value={atrBandsMult}
+                  onChange={e => setAtrBandsMult(Number(e.target.value))}
                   style={{
                     width: '100%',
                     background: '#131722',

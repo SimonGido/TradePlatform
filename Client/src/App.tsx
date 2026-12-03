@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useEffect } from 'react'
 import type { ISeriesApi } from 'lightweight-charts'
 import { Header } from './components/Header'
 import { ChartSection } from './components/ChartSection'
@@ -9,15 +9,16 @@ import { useAssets } from './hooks/useAssets'
 import './App.css'
 import { useIntervals } from './hooks/useIntervals'
 import { IntervalSelect } from './components/IntervalSelect'
+import { usePersistedState } from './hooks/usePersistedState'
 
 function App() {
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const { assets, loading: assetsLoading } = useAssets()
   const { intervals, loading: intervalsLoading } = useIntervals()
 
-  const [symbol, setSymbol] = useState<string>('')
-  const [interval, setInterval] = useState<string>('5s')
-  const [isDark, setIsDark] = useState(true)
+  const [symbol, setSymbol] = usePersistedState('symbol', '')
+  const [interval, setInterval] = usePersistedState('interval', '5s')
+  const [isDark, setIsDark] = usePersistedState('isDark', true)
 
   useEffect(() => {
     if (assets.length > 0 && symbol === '') {
@@ -39,7 +40,7 @@ function App() {
     symbol,
     interval
   })
-
+  
   const last = candles[candles.length - 1]
 
   return (
