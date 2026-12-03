@@ -80,7 +80,7 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
         if (!chartContainer.current) return
 
         const chart = createChart(chartContainer.current, {
-          autoSize: false,
+          autoSize: true,
           layout: {
             background: { type: ColorType.Solid, color: '#131722' },
             textColor: '#d1d4dc'

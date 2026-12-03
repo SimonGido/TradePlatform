@@ -24,3 +24,4 @@ C:\Users\simon\Documents\Projects\TradePlatform\TradePlatform\obj\Debug\net9.0\s
 C:\Users\simon\Documents\Projects\TradePlatform\TradePlatform\obj\Debug\net9.0\staticwebassets.development.json
 C:\Users\simon\Documents\Projects\TradePlatform\TradePlatform\obj\Debug\net9.0\staticwebassets.build.endpoints.json
 C:\Users\simon\Documents\Projects\TradePlatform\TradePlatform\obj\Debug\net9.0\staticwebassets.upToDateCheck.txt
+C:\Users\simon\Documents\Projects\TradePlatform\TradePlatform\obj\Debug\net9.0\TradePlatform.sourcelink.json

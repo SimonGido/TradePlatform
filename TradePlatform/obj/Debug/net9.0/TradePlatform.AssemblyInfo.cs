@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TradePlatform")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6bb102193b22a7246fadda1e14c43203a6e5ca2a")]
 [assembly: System.Reflection.AssemblyProductAttribute("TradePlatform")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TradePlatform")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
