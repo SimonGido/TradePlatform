@@ -1,8 +1,5 @@
-﻿using System.Net.Http;
-using System.Net.WebSockets;
 using TradePlatform.Binodex.Backend.Endpoints;
 using TradePlatform.Binodex.Backend.Services;
-using TradePlatform.Binodex.Configuration;
 using TradePlatform.Binodex.Services;
 
 public static class EntryPoint
@@ -26,35 +23,29 @@ public static class EntryPoint
             });
         });
 
-        var httpClient = new HttpClient();
-        httpClient.Timeout = TimeSpan.FromSeconds(15);
+        var httpClient = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(15)
+        };
 
         var binodexHttpClient = new BinodexHttpClient(httpClient);
         var binodexWebSocketClient = new BinodexWebSocketClient();
         var candleHub = new CandleWebSocketHub(binodexWebSocketClient);
-       
-        binodexWebSocketClient.OnTick += (key, tick) =>
-        {
-            candleHub.BroadcastAsync(key, tick).Wait();
-        };
+
+        binodexWebSocketClient.TickHandler = (key, tick) => candleHub.BroadcastAsync(key, tick);
 
         builder.Services.AddSingleton(binodexWebSocketClient);
         builder.Services.AddSingleton(binodexHttpClient);
-
-        // Backend API
-        builder.Services.AddControllers();
         builder.Services.AddSingleton(candleHub);
-
 
         var app = builder.Build();
 
         app.UseCors("Frontend");
-
-
-        HttpEndpoints.MapHttpEndpoints(app);
-
         app.UseWebSockets();
-        WebSocketEndpoints.MapWebSocketEndpoints(app);
+
+        app.MapHttpEndpoints();
+        app.MapWebSocketEndpoints();
+
         await app.RunAsync();
     }
 }

@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
-export function usePersistedState<T>(key: string, defaultValue: T): [T, (value: T | ((prev: T) => T)) => void] {
+export function usePersistedState<T>(
+  key: string,
+  defaultValue: T
+): [T, (value: T | ((prev: T) => T)) => void] {
   const [state, setState] = useState<T>(() => {
     try {
       const saved = localStorage.getItem(key)
@@ -13,7 +16,7 @@ export function usePersistedState<T>(key: string, defaultValue: T): [T, (value: 
     return defaultValue
   })
 
-  const setPersistedState = (value: T | ((prev: T) => T)) => {
+  const setPersistedState = useCallback((value: T | ((prev: T) => T)) => {
     setState(prev => {
       const nextValue = value instanceof Function ? value(prev) : value
       try {
@@ -23,7 +26,7 @@ export function usePersistedState<T>(key: string, defaultValue: T): [T, (value: 
       }
       return nextValue
     })
-  }
+  }, [key])
 
   return [state, setPersistedState]
 }

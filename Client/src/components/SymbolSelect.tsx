@@ -122,7 +122,6 @@ export function SymbolSelect({ assets, value, onChange, loading }: Props) {
                 <div
                   key={symbol}
                   onClick={() => {
-                    console.log('CLICKED:', symbol)   // ← pridaj dočasne
                     onChange(symbol)
                     setOpen(false)
                     setSearch('')

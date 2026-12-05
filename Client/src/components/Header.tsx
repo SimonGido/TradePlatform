@@ -1,12 +1,11 @@
-import type { ConnectionStatus, GraphicCandle } from '../types'
-import { httpConfig } from '../config'
+import type { ConnectionStatus } from '../types'
 
 type Props = {
-  last?: GraphicCandle
+  symbol: string
   status: ConnectionStatus
 }
 
-export function Header({ last, status }: Props) {
+export function Header({ symbol, status }: Props) {
   return (
     <header className="header">
       <div className="brand">
@@ -16,7 +15,7 @@ export function Header({ last, status }: Props) {
       </div>
 
       <div className="market">
-        <span className="market-name">{last?.symbol ?? httpConfig.symbol}</span>
+        <span className="market-name">{symbol || '---'}</span>
         <span className="market-type">FOREX</span>
       </div>
 

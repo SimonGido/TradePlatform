@@ -1,30 +1,28 @@
-import { useEffect } from 'react'
-import type { ISeriesApi } from 'lightweight-charts'
+import { useEffect, type RefObject } from 'react'
+import type { ISeriesApi, UTCTimestamp } from 'lightweight-charts'
 import type { GraphicCandle } from '../types'
 import { calculateSqueezeMomentum } from '../utils/squeezeMomentum'
 
+const SQUEEZE_ON_COLOR = '#ffeb3b'
+
 export function useSqueeze(
   candles: GraphicCandle[],
-  seriesRef: React.MutableRefObject<ISeriesApi<'Histogram'> | null>,
+  seriesRef: RefObject<ISeriesApi<'Histogram'> | null>,
   show: boolean,
   length: number,
   bbMult: number,
   kcMult: number
 ) {
   useEffect(() => {
-    if (!seriesRef.current || candles.length < 30) return
+    const series = seriesRef.current
+    if (!series) return
 
-    if (!show) {
-      seriesRef.current.setData([])
-      return
-    }
-
-    const squeeze = calculateSqueezeMomentum(candles, length, bbMult, length, kcMult)
-    seriesRef.current.setData(
+    const squeeze = show ? calculateSqueezeMomentum(candles, length, bbMult, length, kcMult) : []
+    series.setData(
       squeeze.map(s => ({
-        time: s.time as any,
+        time: s.time as UTCTimestamp,
         value: s.momentum,
-        color: s.squeeze ? '#ffeb3b' : s.color
+        color: s.squeeze ? SQUEEZE_ON_COLOR : s.color
       }))
     )
   }, [candles, show, length, bbMult, kcMult, seriesRef])

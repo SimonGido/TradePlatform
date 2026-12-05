@@ -1,4 +1,3 @@
-﻿using System;
 using System.Globalization;
 using System.Text.Json;
 using TradePlatform.Binodex.Configuration;
@@ -30,7 +29,9 @@ public sealed class Asset
 
 public sealed class BinodexHttpClient
 {
-    public static Dictionary<string, long> Intervals => _intervals;
+    public static IReadOnlyDictionary<string, long> Intervals => _intervals;
+
+    public const int MaxCandleLimit = 10_000;
 
     private readonly HttpClient _httpClient;
 
@@ -221,8 +222,10 @@ public sealed class BinodexHttpClient
 
             return result;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or FormatException or InvalidOperationException
+                                   || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
+            // Upstream failure: log it and let the client show "WAITING FOR DATA" / retry.
             Console.WriteLine($"Error fetching candles: {ex.Message}");
             return new List<Candle>();
         }

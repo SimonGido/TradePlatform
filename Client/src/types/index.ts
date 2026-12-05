@@ -30,7 +30,6 @@ export type ConnectionStatus =
   | 'CONNECTION ERROR'
   | 'WAITING FOR DATA'
 
-
 export type Asset = {
   symbol: string | null
   label: string | null

@@ -42,9 +42,7 @@ export function Sidebar({ last, status, candlesCount, interval }: Props) {
           <span>Timestamp</span>
           <strong>
             {last
-              ? new Date(normalizeTimestamp(last.timestamp) * 1000).toLocaleTimeString('sk-SK', {
-                  timeZone: 'Europe/Prague'
-                })
+              ? new Date(normalizeTimestamp(last.timestamp) * 1000).toLocaleTimeString('sk-SK')
               : '---'}
           </strong>
         </div>
@@ -59,7 +57,7 @@ export function Sidebar({ last, status, candlesCount, interval }: Props) {
 
         <div className="platform-status">
           <span>API CONNECTION</span>
-          <span className="green">{status}</span>
+          <span className={status === 'LIVE' ? 'green' : 'red'}>{status}</span>
         </div>
         <div className="platform-status">
           <span>DATA FEED</span>

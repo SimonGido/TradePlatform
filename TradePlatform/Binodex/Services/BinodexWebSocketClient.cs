@@ -1,14 +1,7 @@
-﻿
-using System;
-using System.IO;
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Collections.Concurrent;
-
-using TradePlatform.Binodex.Configuration;
 
 // Prijatá cenová udalosť.
 public sealed class GraphicTick
@@ -32,14 +25,14 @@ public sealed class BinodexWebSocketClient
         public bool OTC { get; set; } = true;
     }
 
-    private class BinodexTask
+    private sealed class BinodexTask
     {
-        public Task task = Task.CompletedTask;
-
-        public CancellationTokenSource cancel = new();
+        public CancellationTokenSource Cancel { get; } = new();
     }
 
-    public event Action<string, GraphicTick>? OnTick;
+    // Called for every received tick with the configuration key. Awaited, so ticks
+    // of one configuration are delivered in order.
+    public Func<string, GraphicTick, Task>? TickHandler { get; set; }
 
     public event Action<string>? OnLog = (string val) => Console.WriteLine(val);
 
@@ -62,15 +55,20 @@ public sealed class BinodexWebSocketClient
             Interval = interval,
             OTC = otc
         };
-        if (_tasks.TryGetValue(key, out var existingTask))
+
+        var entry = new BinodexTask();
+        if (!_tasks.TryAdd(key, entry))
             return;
 
-        CancellationTokenSource cancellationToken = new();
-        var task = Task.Run(async () =>
+        var token = entry.Cancel.Token;
+        _ = Task.Run(async () =>
         {
             try
             {
-                await RunAsync(key, config, cancellationToken.Token);
+                await RunAsync(key, config, token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
             }
             catch (Exception ex)
             {
@@ -78,25 +76,20 @@ public sealed class BinodexWebSocketClient
             }
             finally
             {
-                _tasks.TryRemove(key, out _);
+                // Remove only our own entry; a new one may already be registered under the same key.
+                _tasks.TryRemove(new KeyValuePair<string, BinodexTask>(key, entry));
+                entry.Cancel.Dispose();
             }
         });
-        _tasks[key] = new BinodexTask { task = task, cancel = cancellationToken };
     }
 
+    // Signals the configuration to stop. Does not wait for it: this may be called from
+    // within TickHandler (i.e. from the configuration's own receive loop).
     public void StopConfiguration(string key)
     {
-        if (_tasks.TryRemove(key, out var task))
+        if (_tasks.TryRemove(key, out var entry))
         {
-            task.cancel.Cancel();
-            try
-            {
-                task.task.Wait();
-            }
-            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is TaskCanceledException))
-            {
-                // Ignore TaskCanceledException
-            }
+            entry.Cancel.Cancel();
         }
     }
 
@@ -169,8 +162,6 @@ public sealed class BinodexWebSocketClient
     {
         byte[] buffer = new byte[8192];
 
-        bool namespaceConnected = false;
-
         while (ws.State == WebSocketState.Open &&
                !cancellationToken.IsCancellationRequested)
         {
@@ -210,16 +201,9 @@ public sealed class BinodexWebSocketClient
             await ProcessPacketAsync(
                 ws,
                 packet,
-                () => namespaceConnected = true,
                 key,
                 config,
                 cancellationToken);
-
-            if (!namespaceConnected &&
-                packet.StartsWith("40/graphic,"))
-            {
-                namespaceConnected = true;
-            }
         }
     }
 
@@ -227,13 +211,10 @@ public sealed class BinodexWebSocketClient
     private async Task ProcessPacketAsync(
         ClientWebSocket ws,
         string packet,
-        Action connected,
         string key,
         BinodexWebSocketConfiguration config,
         CancellationToken cancellationToken)
     {
-        Log($"RECEIVED: {packet}");
-
         // Engine.IO OPEN handshake.
         if (packet.StartsWith("0"))
         {
@@ -260,8 +241,6 @@ public sealed class BinodexWebSocketClient
                 pong,
                 cancellationToken);
 
-            Log($"PONG sent: {pong}");
-
             return;
         }
 
@@ -275,8 +254,6 @@ public sealed class BinodexWebSocketClient
         if (socketPacket.StartsWith("0/graphic,"))
         {
             Log("Connected to /graphic namespace.");
-
-            connected();
 
             await SubscribeAsync(
                 ws,
@@ -300,7 +277,7 @@ public sealed class BinodexWebSocketClient
             string json = socketPacket.Substring(
                 "2/graphic,".Length);
 
-            ProcessGraphicEvent(key, json);
+            await ProcessGraphicEventAsync(key, json);
 
             return;
         }
@@ -340,8 +317,9 @@ public sealed class BinodexWebSocketClient
     }
 
     // Spracovanie prijatých cien.
-    private void ProcessGraphicEvent(string key, string json)
+    private async Task ProcessGraphicEventAsync(string key, string json)
     {
+        GraphicTick tick;
         try
         {
             using var document =
@@ -362,7 +340,7 @@ public sealed class BinodexWebSocketClient
 
             var data = root[1];
 
-            var tick = new GraphicTick
+            tick = new GraphicTick
             {
                 Symbol = data.GetProperty("symbol").GetString() ?? "",
                 Timestamp = data.GetProperty("timestamp").GetInt64(),
@@ -372,14 +350,16 @@ public sealed class BinodexWebSocketClient
             tick.DateTime = DateTimeOffset
                 .FromUnixTimeMilliseconds(tick.Timestamp)
                 .UtcDateTime;
-
-            OnTick?.Invoke(key, tick);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
             Log($"JSON parsing error: {ex.Message}");
             Log($"Raw JSON: {json}");
+            return;
         }
+
+        if (TickHandler != null)
+            await TickHandler(key, tick);
     }
 
     // Odoslanie textového paketu.

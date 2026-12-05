@@ -2,15 +2,16 @@ using System.Net.WebSockets;
 using System.Text.Json;
 using TradePlatform.Binodex.Backend.Services;
 using TradePlatform.Binodex.Configuration;
+using TradePlatform.Binodex.Services;
 
 namespace TradePlatform.Binodex.Backend.Endpoints;
 
 public static class WebSocketEndpoints
 {
-    private static async Task ws_Candles(
-    HttpContext context,
-    CandleWebSocketHub hub
-)
+    private static async Task HandleCandlesSocket(
+        HttpContext context,
+        CandleWebSocketHub hub
+    )
     {
         if (!context.WebSockets.IsWebSocketRequest)
         {
@@ -61,7 +62,9 @@ public static class WebSocketEndpoints
                 options
             );
 
-            if (config == null)
+            if (config == null ||
+                string.IsNullOrWhiteSpace(config.Symbol) ||
+                !BinodexHttpClient.Intervals.ContainsKey(config.Interval))
                 throw new JsonException("Invalid WebSocket configuration.");
 
             // Register client with received configuration
@@ -99,26 +102,26 @@ public static class WebSocketEndpoints
             if (socket.State == WebSocketState.Open ||
                 socket.State == WebSocketState.CloseReceived)
             {
-                await socket.CloseAsync(
-                    WebSocketCloseStatus.NormalClosure,
-                    "Connection closed",
-                    CancellationToken.None
-                );
+                try
+                {
+                    await socket.CloseAsync(
+                        WebSocketCloseStatus.NormalClosure,
+                        "Connection closed",
+                        CancellationToken.None
+                    );
+                }
+                catch (Exception ex) when (ex is WebSocketException or InvalidOperationException)
+                {
+                    // Socket already broken or a send is in progress; nothing more to do.
+                }
             }
         }
     }
 
-
     public static IEndpointRouteBuilder MapWebSocketEndpoints(
         this IEndpointRouteBuilder endpoints)
     {
-        endpoints.Map("/ws/candles", async (
-            HttpContext context,
-            CandleWebSocketHub hub
-        ) =>
-        {
-            await ws_Candles(context, hub);
-        });
+        endpoints.Map("/ws/candles", HandleCandlesSocket);
 
         return endpoints;
     }

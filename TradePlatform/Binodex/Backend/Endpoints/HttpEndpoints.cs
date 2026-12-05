@@ -1,8 +1,7 @@
-using System.Net.WebSockets;
-using TradePlatform.Binodex.Backend.Services;
+using Microsoft.AspNetCore.Mvc;
 using TradePlatform.Binodex.Configuration;
 using TradePlatform.Binodex.Services;
-using Microsoft.AspNetCore.Mvc;
+
 namespace TradePlatform.Binodex.Backend.Endpoints;
 
 public static class HttpEndpoints
@@ -17,21 +16,29 @@ public static class HttpEndpoints
 
         endpoints.MapPost("/api/candles", async (
             BinodexHttpClient http,
-            [FromBody] CandleHttpConfiguration config
+            [FromBody] CandleHttpConfiguration config,
+            CancellationToken cancellationToken
         ) =>
         {
-            var candles = await http.FetchCandlesAsync(config, CancellationToken.None);
-            Console.WriteLine("Fetched candles {0}", candles.Count);
+            if (!BinodexHttpClient.Intervals.ContainsKey(config.Interval))
+                return Results.BadRequest($"Unsupported interval: {config.Interval}");
+
+            if (config.Limit is < 1 or > BinodexHttpClient.MaxCandleLimit)
+                return Results.BadRequest($"Limit must be between 1 and {BinodexHttpClient.MaxCandleLimit}.");
+
+            var candles = await http.FetchCandlesAsync(config, cancellationToken);
             return Results.Ok(candles);
         });
 
         endpoints.MapGet("/api/assets", async (
-            BinodexHttpClient http
+            BinodexHttpClient http,
+            CancellationToken cancellationToken
         ) =>
         {
-            var assets = await http.FetchAssetsAsync(CancellationToken.None);
+            var assets = await http.FetchAssetsAsync(cancellationToken);
             return Results.Ok(assets);
         });
+
         endpoints.MapGet("/api/intervals", () =>
         {
             return Results.Ok(BinodexHttpClient.Intervals.Keys);

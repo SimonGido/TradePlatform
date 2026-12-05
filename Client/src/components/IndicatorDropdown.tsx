@@ -1,6 +1,9 @@
+import { useEffect, useRef } from 'react'
+
 type Props = {
   open: boolean
   onToggle: () => void
+  onClose: () => void
   showRibbons: boolean
   setShowRibbons: (v: boolean) => void
   onRibbonSettings: () => void
@@ -16,15 +19,30 @@ type Props = {
 }
 
 export function IndicatorDropdown({
-  open, onToggle,
+  open, onToggle, onClose,
   showRibbons, setShowRibbons, onRibbonSettings,
   showAtrBands, setShowAtrBands, onAtrBandsSettings,
   showSqueeze, setShowSqueeze, onSqueezeSettings,
   showAtr, setShowAtr, onAtrSettings
 }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  // Close when clicking outside
+  useEffect(() => {
+    if (!open) return
+    function handleClick(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        onClose()
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [open, onClose])
+
   return (
-    <div style={{ position: 'relative' }}>
+    <div ref={containerRef} style={{ position: 'relative' }}>
       <button
+        type="button"
         onClick={onToggle}
         style={{
           background: '#1e222d',
@@ -69,12 +87,13 @@ function IndicatorRow({ label, checked, onChange, onSettings }: {
   onSettings: () => void
 }) {
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 4px', fontSize: 12, cursor: 'pointer' }}>
+    <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 4px', fontSize: 12, cursor: 'pointer', color: '#d1d4dc' }}>
       <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />
       {label}
       {checked && (
         <span
           onClick={e => { e.preventDefault(); e.stopPropagation(); onSettings() }}
+          title="Settings"
           style={{ marginLeft: 'auto', cursor: 'pointer', color: '#787b86' }}
         >
           ⚙

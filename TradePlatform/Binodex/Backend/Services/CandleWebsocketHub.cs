@@ -1,4 +1,3 @@
-
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text.Json;
@@ -6,29 +5,32 @@ using TradePlatform.Binodex.Configuration;
 
 namespace TradePlatform.Binodex.Backend.Services;
 
+// Fans out upstream ticks to connected frontend clients. One upstream
+// subscription is kept per (symbol, otc, interval) while it has at least one client.
 public sealed class CandleWebSocketHub
 {
-    private class WebsocketConfiguration
+    private sealed class Subscription
     {
-        public string Symbol { get; set; } = "EUR/JPY";
-        public string Interval { get; set; } = "5s";
-        public bool OTC { get; set; } = true;
+        public required string Symbol { get; init; }
+        public required string Interval { get; init; }
+        public required bool OTC { get; init; }
 
         public string Key => Symbol + (OTC ? "-OTC" : string.Empty) + "@" + Interval;
 
         public ConcurrentDictionary<Guid, WebSocket> Clients { get; } = new();
     }
 
+    private readonly object _sync = new();
 
-    private readonly ConcurrentDictionary<Guid, string> _clients = new();
+    // client id -> subscription key
+    private readonly Dictionary<Guid, string> _clients = new();
 
-    private readonly ConcurrentDictionary<string, WebsocketConfiguration> _clientConfigs = new();
+    // subscription key -> subscription
+    private readonly ConcurrentDictionary<string, Subscription> _subscriptions = new();
 
     private readonly BinodexWebSocketClient _binodexClient;
 
-
-    private readonly JsonSerializerOptions _jsonOptions =
-        new(JsonSerializerDefaults.Web);
+    private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
 
     public CandleWebSocketHub(BinodexWebSocketClient binodexClient)
     {
@@ -38,46 +40,45 @@ public sealed class CandleWebSocketHub
     public Guid AddClient(WebSocket socket, CandlexWebSocketConfiguration config)
     {
         var id = Guid.NewGuid();
-        WebsocketConfiguration ws_config = new()
+        var requested = new Subscription
         {
             Symbol = config.Symbol,
             Interval = config.Interval,
             OTC = config.OTC
         };
 
-        if (!_clientConfigs.TryGetValue(ws_config.Key, out var updatedConfig))
+        lock (_sync)
         {
-            _clientConfigs.TryAdd(ws_config.Key, ws_config);
-            updatedConfig = ws_config;
+            if (!_subscriptions.TryGetValue(requested.Key, out var subscription))
+            {
+                subscription = requested;
+                _subscriptions[subscription.Key] = subscription;
+                _binodexClient.RunConfiguration(subscription.Key, subscription.Symbol, subscription.Interval, subscription.OTC);
+            }
 
-            // New configuration added, run it
-            _binodexClient.RunConfiguration(
-                updatedConfig.Key,
-                updatedConfig.Symbol,
-                updatedConfig.Interval,
-                updatedConfig.OTC
-            );
+            subscription.Clients[id] = socket;
+            _clients[id] = subscription.Key;
         }
-
-        updatedConfig.Clients.TryAdd(id, socket);
-        _clients.TryAdd(id, updatedConfig.Key);
 
         return id;
     }
 
     public void RemoveClient(Guid id)
     {
-        if (_clients.TryGetValue(id, out var key))
+        lock (_sync)
         {
-            _clients.TryRemove(id, out _);
-            if (_clientConfigs.TryGetValue(key, out var config))
+            if (!_clients.Remove(id, out var key))
+                return;
+
+            if (_subscriptions.TryGetValue(key, out var subscription))
             {
-                config.Clients.TryRemove(id, out _);
-                if (config.Clients.IsEmpty)
+                subscription.Clients.TryRemove(id, out _);
+
+                // Last client of this subscription left: stop the upstream feed.
+                if (subscription.Clients.IsEmpty)
                 {
-                    _clientConfigs.TryRemove(key, out _);
-                    if (_clientConfigs.IsEmpty)
-                        _binodexClient.StopConfiguration(key);
+                    _subscriptions.TryRemove(key, out _);
+                    _binodexClient.StopConfiguration(key);
                 }
             }
         }
@@ -85,38 +86,30 @@ public sealed class CandleWebSocketHub
 
     public async Task BroadcastAsync<T>(
         string key,
-        T candle,
+        T payload,
         CancellationToken cancellationToken = default
     )
     {
-        var json = JsonSerializer.Serialize(candle, _jsonOptions);
-        var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+        if (!_subscriptions.TryGetValue(key, out var subscription))
+            return;
 
-        if (_clientConfigs.TryGetValue(key, out var config))
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(payload, _jsonOptions);
+
+        foreach (var (id, socket) in subscription.Clients)
         {
-            foreach (var client in config.Clients)
+            if (socket.State != WebSocketState.Open)
             {
-                var socket = client.Value;
+                RemoveClient(id);
+                continue;
+            }
 
-                if (socket.State != WebSocketState.Open)
-                {
-                    RemoveClient(client.Key);
-                    continue;
-                }
-
-                try
-                {
-                    await socket.SendAsync(
-                        bytes,
-                        WebSocketMessageType.Text,
-                        true,
-                        cancellationToken
-                    );
-                }
-                catch
-                {
-                    RemoveClient(client.Key);
-                }
+            try
+            {
+                await socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancellationToken);
+            }
+            catch (Exception ex) when (ex is WebSocketException or ObjectDisposedException or InvalidOperationException)
+            {
+                RemoveClient(id);
             }
         }
     }
