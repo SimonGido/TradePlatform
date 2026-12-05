@@ -2,113 +2,84 @@ using System.Net.WebSockets;
 using System.Text.Json;
 using TradePlatform.Binodex.Backend.Services;
 using TradePlatform.Binodex.Configuration;
+using TradePlatform.Binodex.Models;
 using TradePlatform.Binodex.Services;
 
 namespace TradePlatform.Binodex.Backend.Endpoints;
 
 public static class WebSocketEndpoints
 {
-    private static async Task HandleCandlesSocket(
-        HttpContext context,
-        CandleWebSocketHub hub
-    )
+    private const int MaxRequestSize = 64 * 1024;
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public static IEndpointRouteBuilder MapWebSocketEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.Map("/ws/candles", HandleCandlesSocket);
+        return endpoints;
+    }
+
+    // Protocol: the client sends one CandleSubscriptionRequest as JSON, then receives
+    // GraphicTick messages until either side closes the connection.
+    private static async Task HandleCandlesSocket(HttpContext context, CandleWebSocketHub hub, ILoggerFactory loggerFactory)
     {
         if (!context.WebSockets.IsWebSocketRequest)
         {
-            context.Response.StatusCode = 400;
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
             return;
         }
 
-        using var socket =
-            await context.WebSockets.AcceptWebSocketAsync();
+        var logger = loggerFactory.CreateLogger(typeof(WebSocketEndpoints));
+        var cancellationToken = context.RequestAborted;
+        var closeStatus = WebSocketCloseStatus.NormalClosure;
 
+        using var socket = await context.WebSockets.AcceptWebSocketAsync();
+        var buffer = new byte[4096];
         Guid? clientId = null;
+
         try
         {
-            var buffer = new byte[4096];
+            var json = await socket.ReceiveTextAsync(buffer, MaxRequestSize, cancellationToken);
+            if (json == null)
+                return;
 
-            // Receive configuration from client
-            using var ms = new MemoryStream();
-
-            WebSocketReceiveResult result;
-
-            do
+            var request = JsonSerializer.Deserialize<CandleSubscriptionRequest>(json, JsonOptions);
+            if (request == null ||
+                string.IsNullOrWhiteSpace(request.Symbol) ||
+                !BinodexIntervals.IsSupported(request.Interval))
             {
-                result = await socket.ReceiveAsync(
-                    new ArraySegment<byte>(buffer),
-                    context.RequestAborted
-                );
-
-                if (result.MessageType == WebSocketMessageType.Close)
-                    return;
-
-                if (result.MessageType != WebSocketMessageType.Text)
-                    throw new WebSocketException("Expected JSON configuration.");
-
-                ms.Write(buffer, 0, result.Count);
-
-                if (ms.Length > 64 * 1024)
-                    throw new WebSocketException("Configuration is too large.");
-
-            } while (!result.EndOfMessage);
-
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            };
-
-            var config = JsonSerializer.Deserialize<CandlexWebSocketConfiguration>(
-                ms.ToArray(),
-                options
-            );
-
-            if (config == null ||
-                string.IsNullOrWhiteSpace(config.Symbol) ||
-                !BinodexHttpClient.Intervals.ContainsKey(config.Interval))
-                throw new JsonException("Invalid WebSocket configuration.");
-
-            // Register client with received configuration
-            clientId = hub.AddClient(socket, config);
-
-            // Listen for further messages
-            while (socket.State == WebSocketState.Open)
-            {
-                result = await socket.ReceiveAsync(
-                    new ArraySegment<byte>(buffer),
-                    context.RequestAborted
-                );
-
-                if (result.MessageType == WebSocketMessageType.Close)
-                    break;
+                throw new JsonException("Missing symbol or unsupported interval.");
             }
-        }
-        catch (OperationCanceledException)
-        {
-            Console.WriteLine($"OperationCanceledException: Client {clientId} disconnected.");
-        }
-        catch (WebSocketException)
-        {
-            Console.WriteLine($"WebSocketException: Client {clientId} disconnected unexpectedly.");
+
+            clientId = hub.AddClient(socket, request);
+
+            // Nothing more is expected from the client; wait until it disconnects.
+            while (await socket.ReceiveTextAsync(buffer, MaxRequestSize, cancellationToken) != null)
+            {
+            }
         }
         catch (JsonException ex)
         {
-            Console.WriteLine($"Invalid WebSocket configuration: {ex.Message}");
+            logger.LogWarning("Invalid subscription request: {Message}", ex.Message);
+            closeStatus = WebSocketCloseStatus.InvalidPayloadData;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (WebSocketException ex)
+        {
+            logger.LogDebug("Client {ClientId} disconnected unexpectedly: {Message}", clientId, ex.Message);
         }
         finally
         {
             if (clientId != null)
                 hub.RemoveClient(clientId.Value);
 
-            if (socket.State == WebSocketState.Open ||
-                socket.State == WebSocketState.CloseReceived)
+            if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
             {
                 try
                 {
-                    await socket.CloseAsync(
-                        WebSocketCloseStatus.NormalClosure,
-                        "Connection closed",
-                        CancellationToken.None
-                    );
+                    await socket.CloseAsync(closeStatus, null, CancellationToken.None);
                 }
                 catch (Exception ex) when (ex is WebSocketException or InvalidOperationException)
                 {
@@ -116,13 +87,5 @@ public static class WebSocketEndpoints
                 }
             }
         }
-    }
-
-    public static IEndpointRouteBuilder MapWebSocketEndpoints(
-        this IEndpointRouteBuilder endpoints)
-    {
-        endpoints.Map("/ws/candles", HandleCandlesSocket);
-
-        return endpoints;
     }
 }

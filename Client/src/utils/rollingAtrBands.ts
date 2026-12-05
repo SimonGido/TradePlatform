@@ -46,7 +46,8 @@ function linInterpolate(x0: number, x1: number, y0: number, y1: number, x: numbe
 // Supertrend direction: 1 = uptrend, -1 = downtrend.
 function supertrendDirection(candles: GraphicCandle[], factor: number, period: number): number[] {
   const atrValues = atr(candles, period)
-  const direction: number[] = new Array(candles.length).fill(1)
+  // Like Pine, start in a downtrend until the bands decide otherwise.
+  const direction: number[] = new Array(candles.length).fill(-1)
 
   let prevUpper = NaN
   let prevLower = NaN
@@ -66,9 +67,10 @@ function supertrendDirection(candles: GraphicCandle[], factor: number, period: n
       if (!(lower > prevLower || prevClose < prevLower)) lower = prevLower
     }
 
-    if (candles[i].close > upper) direction[i] = 1
+    if (!Number.isFinite(prevUpper)) direction[i] = -1 // first bar with ATR: Pine does not evaluate yet
+    else if (candles[i].close > upper) direction[i] = 1
     else if (candles[i].close < lower) direction[i] = -1
-    else direction[i] = i > 0 ? direction[i - 1] : 1
+    else direction[i] = direction[i - 1]
 
     prevUpper = upper
     prevLower = lower

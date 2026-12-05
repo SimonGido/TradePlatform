@@ -36,7 +36,7 @@ export function calculateAtrBands(
   const atrValues = atr(candles, period)
   const result: AtrBandPoint[] = []
 
-  for (let i = period; i < candles.length; i++) {
+  for (let i = period - 1; i < candles.length; i++) {
     if (!Number.isFinite(atrValues[i])) continue
 
     result.push({

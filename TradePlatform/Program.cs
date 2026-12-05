@@ -2,50 +2,22 @@ using TradePlatform.Binodex.Backend.Endpoints;
 using TradePlatform.Binodex.Backend.Services;
 using TradePlatform.Binodex.Services;
 
-public static class EntryPoint
+// Listens on http://localhost:5000 (Kestrel default / launchSettings.json).
+// The Vite dev server proxies /api and /ws here, so no CORS is needed.
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddHttpClient<BinodexHttpClient>(client =>
 {
-    public static async Task Main(string[] args)
-    {
-        var builder = WebApplication.CreateBuilder(args);
+    client.BaseAddress = BinodexHttpClient.BaseAddress;
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+builder.Services.AddSingleton<BinodexWebSocketClient>();
+builder.Services.AddSingleton<CandleWebSocketHub>();
 
-        // Port API
-        builder.WebHost.UseUrls("http://localhost:5000");
+var app = builder.Build();
 
-        // CORS pre frontend
-        builder.Services.AddCors(options =>
-        {
-            options.AddPolicy("Frontend", policy =>
-            {
-                policy
-                    .WithOrigins("http://localhost:3000")
-                    .AllowAnyHeader()
-                    .AllowAnyMethod();
-            });
-        });
+app.UseWebSockets();
+app.MapHttpEndpoints();
+app.MapWebSocketEndpoints();
 
-        var httpClient = new HttpClient
-        {
-            Timeout = TimeSpan.FromSeconds(15)
-        };
-
-        var binodexHttpClient = new BinodexHttpClient(httpClient);
-        var binodexWebSocketClient = new BinodexWebSocketClient();
-        var candleHub = new CandleWebSocketHub(binodexWebSocketClient);
-
-        binodexWebSocketClient.TickHandler = (key, tick) => candleHub.BroadcastAsync(key, tick);
-
-        builder.Services.AddSingleton(binodexWebSocketClient);
-        builder.Services.AddSingleton(binodexHttpClient);
-        builder.Services.AddSingleton(candleHub);
-
-        var app = builder.Build();
-
-        app.UseCors("Frontend");
-        app.UseWebSockets();
-
-        app.MapHttpEndpoints();
-        app.MapWebSocketEndpoints();
-
-        await app.RunAsync();
-    }
-}
+app.Run();

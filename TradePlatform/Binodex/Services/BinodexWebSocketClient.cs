@@ -2,295 +2,178 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using TradePlatform.Binodex.Models;
 
-// Prijatá cenová udalosť.
-public sealed class GraphicTick
-{
-    public string Symbol { get; set; } = "";
+namespace TradePlatform.Binodex.Services;
 
-    public long Timestamp { get; set; }
-
-    public double Price { get; set; }
-
-    public DateTime DateTime { get; set; }
-}
-
-
+// Keeps one connection to the BinoDex market socket (Socket.IO over Engine.IO v4) per
+// subscription and reconnects automatically until the subscription is stopped.
 public sealed class BinodexWebSocketClient
 {
-    private class BinodexWebSocketConfiguration
+    private static readonly Uri WebSocketUrl = new("wss://api-coins.binodex.app/market/?EIO=4&transport=websocket");
+
+    private const string Namespace = "/graphic";
+    private const int MaxMessageSize = 1_000_000;
+    private const int InitialReconnectDelayMs = 1000;
+    private const int MaxReconnectDelayMs = 30_000;
+
+    private sealed record Subscription(string Key, string Symbol, string Interval, bool OTC);
+
+    // subscription key -> cancellation of its connection loop
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _running = new();
+
+    private readonly ILogger<BinodexWebSocketClient> _logger;
+
+    public BinodexWebSocketClient(ILogger<BinodexWebSocketClient> logger)
     {
-        public string Symbol { get; set; } = "EUR/JPY";
-        public string Interval { get; set; } = "5s";
-        public bool OTC { get; set; } = true;
+        _logger = logger;
     }
 
-    private sealed class BinodexTask
-    {
-        public CancellationTokenSource Cancel { get; } = new();
-    }
-
-    // Called for every received tick with the configuration key. Awaited, so ticks
-    // of one configuration are delivered in order.
+    // Called for every received tick with the subscription key. Awaited, so ticks
+    // of one subscription are delivered in order.
     public Func<string, GraphicTick, Task>? TickHandler { get; set; }
 
-    public event Action<string>? OnLog = (string val) => Console.WriteLine(val);
-
-    private readonly ConcurrentDictionary<string, BinodexTask> _tasks = new();
-
-    private const string WebSocketUrl =
-    "wss://api-coins.binodex.app/market/?EIO=4&transport=websocket";
-
-
-    public void RunConfiguration(
-        string key,
-        string symbol,
-        string interval,
-        bool otc
-    )
+    public void Start(string key, string symbol, string interval, bool otc)
     {
-        BinodexWebSocketConfiguration config = new()
-        {
-            Symbol = symbol,
-            Interval = interval,
-            OTC = otc
-        };
-
-        var entry = new BinodexTask();
-        if (!_tasks.TryAdd(key, entry))
+        var cancellation = new CancellationTokenSource();
+        if (!_running.TryAdd(key, cancellation))
             return;
 
-        var token = entry.Cancel.Token;
+        var subscription = new Subscription(key, symbol, interval, otc);
         _ = Task.Run(async () =>
         {
             try
             {
-                await RunAsync(key, config, token);
+                await RunAsync(subscription, cancellation.Token);
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
             }
             catch (Exception ex)
             {
-                Log($"Error in RunAsync: {ex.Message}");
+                _logger.LogError(ex, "BinoDex [{Key}] stopped unexpectedly", key);
             }
             finally
             {
                 // Remove only our own entry; a new one may already be registered under the same key.
-                _tasks.TryRemove(new KeyValuePair<string, BinodexTask>(key, entry));
-                entry.Cancel.Dispose();
+                _running.TryRemove(new KeyValuePair<string, CancellationTokenSource>(key, cancellation));
             }
         });
     }
 
-    // Signals the configuration to stop. Does not wait for it: this may be called from
-    // within TickHandler (i.e. from the configuration's own receive loop).
-    public void StopConfiguration(string key)
+    // Signals the subscription to stop. Does not wait for it: this may be called from
+    // within TickHandler (i.e. from the subscription's own receive loop).
+    public void Stop(string key)
     {
-        if (_tasks.TryRemove(key, out var entry))
-        {
-            entry.Cancel.Cancel();
-        }
+        if (_running.TryRemove(key, out var cancellation))
+            cancellation.Cancel();
     }
 
-    // Hlavná metóda. Udržiava spojenie a automaticky reconnectuje.
-    private async Task RunAsync(
-        string key,
-        BinodexWebSocketConfiguration config,
-        CancellationToken cancellationToken
-    )
+    private async Task RunAsync(Subscription subscription, CancellationToken cancellationToken)
     {
-        int reconnectDelay = 1000;
+        int reconnectDelay = InitialReconnectDelayMs;
 
         while (!cancellationToken.IsCancellationRequested)
         {
             try
             {
                 using var ws = new ClientWebSocket();
+                ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
 
-                ws.Options.KeepAliveInterval =
-                    TimeSpan.FromSeconds(20);
+                _logger.LogInformation("BinoDex [{Key}] connecting", subscription.Key);
+                await ws.ConnectAsync(WebSocketUrl, cancellationToken);
+                reconnectDelay = InitialReconnectDelayMs;
 
-                Log("Connecting to BinoDex...");
-
-                await ws.ConnectAsync(
-                    new Uri(WebSocketUrl),
-                    cancellationToken);
-
-                Log("WebSocket connected.");
-
-                reconnectDelay = 1000;
-
-                await ReceiveLoopAsync(
-                    ws,
-                    key, config,
-                    cancellationToken);
+                await ReceiveLoopAsync(ws, subscription, cancellationToken);
             }
-            catch (OperationCanceledException)
-                when (cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
             catch (Exception ex)
             {
-                Log($"Connection error: {ex.Message}");
+                _logger.LogWarning("BinoDex [{Key}] connection error: {Message}", subscription.Key, ex.Message);
             }
 
             if (cancellationToken.IsCancellationRequested)
                 break;
 
-            Log($"Reconnecting in {reconnectDelay} ms...");
-
-            await Task.Delay(
-                reconnectDelay,
-                cancellationToken);
-
-            reconnectDelay = Math.Min(
-                reconnectDelay * 2,
-                30000);
+            _logger.LogInformation("BinoDex [{Key}] reconnecting in {Delay} ms", subscription.Key, reconnectDelay);
+            await Task.Delay(reconnectDelay, cancellationToken);
+            reconnectDelay = Math.Min(reconnectDelay * 2, MaxReconnectDelayMs);
         }
 
-        Log("BinoDex stopped.");
+        _logger.LogInformation("BinoDex [{Key}] stopped", subscription.Key);
     }
 
-    // Prijímanie WebSocket správ.
-    private async Task ReceiveLoopAsync(
-        ClientWebSocket ws,
-        string key,
-        BinodexWebSocketConfiguration config,
-        CancellationToken cancellationToken)
+    private async Task ReceiveLoopAsync(ClientWebSocket ws, Subscription subscription, CancellationToken cancellationToken)
     {
-        byte[] buffer = new byte[8192];
+        var buffer = new byte[8192];
 
-        while (ws.State == WebSocketState.Open &&
-               !cancellationToken.IsCancellationRequested)
+        while (ws.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
         {
-            using var message = new MemoryStream();
-
-            WebSocketReceiveResult result;
-
-            do
+            var packet = await ws.ReceiveTextAsync(buffer, MaxMessageSize, cancellationToken);
+            if (packet == null)
             {
-                result = await ws.ReceiveAsync(
-                    new ArraySegment<byte>(buffer),
-                    cancellationToken);
-
-                if (result.MessageType ==
-                    WebSocketMessageType.Close)
-                {
-                    Log("Server closed connection.");
-                    return;
-                }
-
-                message.Write(buffer, 0, result.Count);
-
-                if (message.Length > 1_000_000)
-                    throw new Exception("Message too large.");
-
-            } while (!result.EndOfMessage);
-
-            if (result.MessageType !=
-                WebSocketMessageType.Text)
-            {
-                continue;
+                _logger.LogInformation("BinoDex [{Key}] server closed the connection", subscription.Key);
+                return;
             }
 
-            string packet = Encoding.UTF8.GetString(
-                message.ToArray());
-
-            await ProcessPacketAsync(
-                ws,
-                packet,
-                key,
-                config,
-                cancellationToken);
+            await ProcessPacketAsync(ws, packet, subscription, cancellationToken);
         }
     }
 
-    // Spracovanie Engine.IO a Socket.IO paketov.
+    // Engine.IO packet types: 0 = open, 2 = ping, 4 = message (carrying a Socket.IO packet).
+    // Socket.IO packet types: 0 = connect, 2 = event, 4 = connect error.
     private async Task ProcessPacketAsync(
         ClientWebSocket ws,
         string packet,
-        string key,
-        BinodexWebSocketConfiguration config,
+        Subscription subscription,
         CancellationToken cancellationToken)
     {
-        // Engine.IO OPEN handshake.
-        if (packet.StartsWith("0"))
-        {
-            Log("Engine.IO handshake received.");
-
-            // Pripojenie do namespace /graphic.
-            await SendAsync(
-                ws,
-                "40/graphic,",
-                cancellationToken);
-
-            Log("Namespace connection requested.");
-
+        if (packet.Length == 0)
             return;
+
+        switch (packet[0])
+        {
+            case '0':
+                // Handshake done: join the namespace.
+                await SendAsync(ws, "40" + Namespace + ",", cancellationToken);
+                return;
+
+            case '2':
+                await SendAsync(ws, "3" + packet[1..], cancellationToken);
+                return;
+
+            case '4':
+                break;
+
+            default:
+                return;
         }
 
-        // Engine.IO PING.
-        if (packet.StartsWith("2"))
+        var socketPacket = packet[1..];
+
+        if (socketPacket.StartsWith("0" + Namespace + ",", StringComparison.Ordinal))
         {
-            string pong = "3" + packet.Substring(1);
-
-            await SendAsync(
-                ws,
-                pong,
-                cancellationToken);
-
-            return;
+            _logger.LogInformation("BinoDex [{Key}] connected, subscribing", subscription.Key);
+            await SubscribeAsync(ws, subscription, cancellationToken);
         }
-
-        // Engine.IO MESSAGE.
-        if (!packet.StartsWith("4"))
-            return;
-
-        string socketPacket = packet.Substring(1);
-
-        // Socket.IO namespace CONNECT acknowledgement.
-        if (socketPacket.StartsWith("0/graphic,"))
+        else if (socketPacket.StartsWith("2" + Namespace + ",", StringComparison.Ordinal))
         {
-            Log("Connected to /graphic namespace.");
-
-            await SubscribeAsync(
-                ws,
-                key,
-                config,
-                cancellationToken);
-
-            return;
+            await ProcessGraphicEventAsync(subscription.Key, socketPacket[(Namespace.Length + 2)..]);
         }
-
-        // Socket.IO namespace CONNECT error.
-        if (socketPacket.StartsWith("4/graphic,"))
+        else if (socketPacket.StartsWith("4" + Namespace + ",", StringComparison.Ordinal))
         {
-            Log($"Namespace error: {socketPacket}");
-            return;
+            _logger.LogWarning("BinoDex [{Key}] namespace error: {Packet}", subscription.Key, socketPacket);
         }
-
-        // Socket.IO EVENT.
-        if (socketPacket.StartsWith("2/graphic,"))
+        else
         {
-            string json = socketPacket.Substring(
-                "2/graphic,".Length);
-
-            await ProcessGraphicEventAsync(key, json);
-
-            return;
+            _logger.LogDebug("BinoDex [{Key}] unhandled packet: {Packet}", subscription.Key, packet);
         }
-
-        Log($"Other Socket.IO packet: {socketPacket}");
     }
 
-    // Odber dát.
-    private async Task SubscribeAsync(
-        ClientWebSocket ws,
-        string key,
-        BinodexWebSocketConfiguration config,
-        CancellationToken cancellationToken)
+    private static Task SubscribeAsync(ClientWebSocket ws, Subscription subscription, CancellationToken cancellationToken)
     {
         var payload = new object[]
         {
@@ -298,63 +181,46 @@ public sealed class BinodexWebSocketClient
             new
             {
                 method = "SUBSCRIBE",
-                symbol = config.Symbol,
-                interval = config.Interval,
-                otc = config.OTC
+                symbol = subscription.Symbol,
+                interval = subscription.Interval,
+                otc = subscription.OTC
             }
         };
 
-        string json = JsonSerializer.Serialize(payload);
-
-        string packet = "42/graphic," + json;
-
-        await SendAsync(
-            ws,
-            packet,
-            cancellationToken);
-
-        Log($"SUBSCRIBE sent: {config.Symbol} {config.Interval}");
+        return SendAsync(ws, "42" + Namespace + "," + JsonSerializer.Serialize(payload), cancellationToken);
     }
 
-    // Spracovanie prijatých cien.
+    // Event payload: ["graphic", { "symbol": ..., "timestamp": <ms>, "price": ... }]
     private async Task ProcessGraphicEventAsync(string key, string json)
     {
         GraphicTick tick;
         try
         {
-            using var document =
-                JsonDocument.Parse(json);
-
+            using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
 
             if (root.ValueKind != JsonValueKind.Array ||
-                root.GetArrayLength() < 2)
+                root.GetArrayLength() < 2 ||
+                root[0].ValueKind != JsonValueKind.String ||
+                root[0].GetString() != "graphic")
             {
                 return;
             }
 
-            string eventName = root[0].GetString() ?? "";
-
-            if (eventName != "graphic")
-                return;
-
             var data = root[1];
+            var timestamp = data.GetProperty("timestamp").GetInt64();
 
             tick = new GraphicTick
             {
-                Symbol = data.GetProperty("symbol").GetString() ?? "",
-                Timestamp = data.GetProperty("timestamp").GetInt64(),
-                Price = data.GetProperty("price").GetDouble()
+                Symbol = data.GetProperty("symbol").GetString() ?? string.Empty,
+                Timestamp = timestamp,
+                Price = data.GetProperty("price").GetDouble(),
+                DateTime = DateTimeOffset.FromUnixTimeMilliseconds(timestamp).UtcDateTime
             };
-
-            tick.DateTime = DateTimeOffset
-                .FromUnixTimeMilliseconds(tick.Timestamp)
-                .UtcDateTime;
         }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or ArgumentOutOfRangeException)
         {
-            Log($"JSON parsing error: {ex.Message}");
-            Log($"Raw JSON: {json}");
+            _logger.LogWarning("BinoDex [{Key}] invalid event ({Message}): {Json}", key, ex.Message, json);
             return;
         }
 
@@ -362,26 +228,6 @@ public sealed class BinodexWebSocketClient
             await TickHandler(key, tick);
     }
 
-    // Odoslanie textového paketu.
-    private static async Task SendAsync(
-        ClientWebSocket ws,
-        string message,
-        CancellationToken cancellationToken)
-    {
-        byte[] bytes = Encoding.UTF8.GetBytes(message);
-
-        await ws.SendAsync(
-            new ArraySegment<byte>(bytes),
-            WebSocketMessageType.Text,
-            true,
-            cancellationToken);
-    }
-
-    private void Log(string message)
-    {
-        OnLog?.Invoke(
-            $"[{DateTime.UtcNow:HH:mm:ss.fff} UTC] {message}");
-    }
+    private static Task SendAsync(ClientWebSocket ws, string message, CancellationToken cancellationToken) =>
+        ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(message)), WebSocketMessageType.Text, true, cancellationToken);
 }
-
-

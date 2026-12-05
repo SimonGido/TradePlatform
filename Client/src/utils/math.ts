@@ -75,16 +75,18 @@ export function stdev(values: number[], length: number): number[] {
   const start = firstFinite(values)
   if (length < 1 || values.length - start < length) return result
 
+  // Two passes (mean, then squared deviations) like Pine; the one-pass E[x²] - E[x]²
+  // loses precision for prices far from zero.
   for (let i = start + length - 1; i < values.length; i++) {
     let sum = 0
-    let sumSq = 0
-    for (let j = 0; j < length; j++) {
-      const v = values[i - j]
-      sum += v
-      sumSq += v * v
-    }
+    for (let j = 0; j < length; j++) sum += values[i - j]
     const mean = sum / length
-    result[i] = Math.sqrt(Math.max(0, sumSq / length - mean * mean))
+    let sumSqDev = 0
+    for (let j = 0; j < length; j++) {
+      const d = values[i - j] - mean
+      sumSqDev += d * d
+    }
+    result[i] = Math.sqrt(sumSqDev / length)
   }
   return result
 }

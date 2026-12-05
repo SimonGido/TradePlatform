@@ -37,7 +37,7 @@ export function calculateBuySellRibbons(
 
   const result: RibbonPoint[] = []
 
-  for (let i = length; i < candles.length; i++) {
+  for (let i = length - 1; i < candles.length; i++) {
     if (
       !Number.isFinite(emaHigh[i]) ||
       !Number.isFinite(wmaHigh[i]) ||
