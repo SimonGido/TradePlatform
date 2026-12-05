@@ -11,6 +11,7 @@ import {
   intervalToSeconds,
   updateCandleFromTick
 } from '../utils/candles'
+import { CandleAnimator } from '../utils/candleAnimator'
 
 type UseChartDataOptions = {
   symbol: string
@@ -39,6 +40,7 @@ export function useChartData(
     let stopped = false
     const abortController = new AbortController()
     const intervalSeconds = intervalToSeconds(interval)
+    const animator = new CandleAnimator(() => seriesRef.current)
 
     const wsConfig = {
       symbol: symbol.replace('-OTC', ''),
@@ -54,6 +56,7 @@ export function useChartData(
 
     // Drop data of the previous symbol/interval right away.
     seriesRef.current?.setData([])
+    animator.reset(undefined)
     setAll([])
 
     function scheduleReconnect() {
@@ -87,7 +90,7 @@ export function useChartData(
         ? [...all.slice(0, -1), updated]
         : [...all, updated].slice(-limit)
 
-      series.update(formatCandle(updated))
+      animator.animateTo(updated)
       setAll(next)
       setStatus('LIVE')
     }
@@ -126,6 +129,7 @@ export function useChartData(
         const unique = Array.from(new Map(sorted.map(c => [c.timestamp, c])).values())
 
         series.setData(unique.map(formatCandle))
+        animator.reset(unique[unique.length - 1])
         setAll(unique)
         setStatus(unique.length > 0 ? 'CONNECTING' : 'WAITING FOR DATA')
 
@@ -159,6 +163,7 @@ export function useChartData(
     return () => {
       stopped = true
       abortController.abort()
+      animator.dispose()
       if (reconnectTimer) clearTimeout(reconnectTimer)
       if (socket) {
         socket.onclose = null

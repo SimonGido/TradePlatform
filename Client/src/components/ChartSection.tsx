@@ -154,8 +154,16 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
     )
     chart.panes()[1]?.setHeight(50)
 
+    // Indicator lines don't take part in auto-scaling, so the price axis fits the candles
+    // instead of being stretched by the (much wider) bands and ribbons.
     const addLine = (color: string, lineWidth: 1 | 2 = 1) =>
-      chart.addSeries(LineSeries, { priceLineVisible: false, lastValueVisible: false, color, lineWidth })
+      chart.addSeries(LineSeries, {
+        priceLineVisible: false,
+        lastValueVisible: false,
+        color,
+        lineWidth,
+        autoscaleInfoProvider: () => null
+      })
 
     upperSeriesRef.current = addLine('#2196f3', 2)
     lowerSeriesRef.current = addLine('#2196f3', 2)
