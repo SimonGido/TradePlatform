@@ -6,6 +6,8 @@ import {
   CrosshairMode,
   LineSeries,
   HistogramSeries,
+  createSeriesMarkers,
+  type ISeriesMarkersPluginApi,
   type IChartApi,
   type ISeriesApi,
   type Time
@@ -59,6 +61,7 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
   const chartContainer = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const histogramSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const upperSeriesRef: LineRef = useRef(null)
   const lowerSeriesRef: LineRef = useRef(null)
   const atrUpperRef: LineRef = useRef(null)
@@ -136,7 +139,7 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
       }
     })
 
-    seriesRef.current = chart.addSeries(CandlestickSeries, {
+    const candleSeries = chart.addSeries(CandlestickSeries, {
       upColor: UP_COLOR,
       downColor: DOWN_COLOR,
       borderUpColor: UP_COLOR,
@@ -146,6 +149,8 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
       priceLineVisible: true,
       lastValueVisible: true
     })
+    seriesRef.current = candleSeries
+    markersRef.current = createSeriesMarkers(candleSeries, [])
 
     histogramSeriesRef.current = chart.addSeries(
       HistogramSeries,
@@ -185,6 +190,7 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
       chart.remove()
       chartRef.current = null
       seriesRef.current = null
+      markersRef.current = null
       histogramSeriesRef.current = null
       upperSeriesRef.current = null
       lowerSeriesRef.current = null
@@ -222,7 +228,7 @@ export function ChartSection({ candles, lastPrice, seriesRef, isDark }: Props) {
   }, [isDark])
 
   // Indicators
-  useRollingAtrBands(candles, upperSeriesRef, lowerSeriesRef, showAtrBands, atrBandsLength, atrBandsMult, atrColor)
+  useRollingAtrBands(candles, upperSeriesRef, lowerSeriesRef, markersRef, showAtrBands, atrBandsLength, atrBandsMult, atrColor)
   useRibbons(candles, ribbonRefs, showRibbons, ribbonLength, ribbonMult)
   useSqueeze(candles, histogramSeriesRef, showSqueeze, squeezeLength, squeezeBbMult, squeezeKcMult)
   useClassicAtr(candles, atrUpperRef, atrLowerRef, showAtr, atrPeriod, atrSourceUpper, atrSourceLower, atrMultUpper, atrMultLower)

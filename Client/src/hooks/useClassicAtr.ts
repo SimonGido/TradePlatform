@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react'
 import type { ISeriesApi } from 'lightweight-charts'
 import type { GraphicCandle } from '../types'
 import { calculateAtrBands, type SourceType } from '../utils/atrBands'
-import { toLineData } from '../utils/series'
+import { applySeriesData, toLineData } from '../utils/series'
 
 export function useClassicAtr(
   candles: GraphicCandle[],
@@ -23,7 +23,7 @@ export function useClassicAtr(
     const bands = show
       ? calculateAtrBands(candles, period, sourceUpper, sourceLower, multUpper, multLower)
       : []
-    upper.setData(toLineData(bands, 'upper'))
-    lower.setData(toLineData(bands, 'lower'))
+    applySeriesData(upper, toLineData(bands, 'upper'))
+    applySeriesData(lower, toLineData(bands, 'lower'))
   }, [candles, show, period, sourceUpper, sourceLower, multUpper, multLower, upperRef, lowerRef])
 }

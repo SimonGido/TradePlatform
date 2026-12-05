@@ -111,12 +111,22 @@ export function linreg(values: number[], length: number): number[] {
   return result
 }
 
+function rollingExtreme(values: number[], length: number, pick: (a: number, b: number) => number): number[] {
+  const result = emptyResult(values.length)
+  for (let i = length - 1; i < values.length; i++) {
+    let v = values[i]
+    for (let j = i - length + 1; j < i; j++) v = pick(v, values[j])
+    result[i] = v
+  }
+  return result
+}
+
 export function highest(values: number[], length: number): number[] {
-  return values.map((_, i) => (i < length - 1 ? NaN : Math.max(...values.slice(i - length + 1, i + 1))))
+  return rollingExtreme(values, length, Math.max)
 }
 
 export function lowest(values: number[], length: number): number[] {
-  return values.map((_, i) => (i < length - 1 ? NaN : Math.min(...values.slice(i - length + 1, i + 1))))
+  return rollingExtreme(values, length, Math.min)
 }
 
 export function trueRange(candles: GraphicCandle[]): number[] {

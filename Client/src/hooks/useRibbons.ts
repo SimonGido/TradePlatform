@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react'
 import type { ISeriesApi } from 'lightweight-charts'
 import type { GraphicCandle } from '../types'
 import { calculateBuySellRibbons, type RibbonPoint } from '../utils/buySellRibbons'
-import { toLineData } from '../utils/series'
+import { applySeriesData, toLineData } from '../utils/series'
 
 export type RibbonKey = Exclude<keyof RibbonPoint, 'time'>
 
@@ -18,7 +18,8 @@ export function useRibbons(
   useEffect(() => {
     const ribbons = show ? calculateBuySellRibbons(candles, length, mult) : []
     for (const key of Object.keys(refs) as RibbonKey[]) {
-      refs[key].current?.setData(toLineData(ribbons, key))
+      const series = refs[key].current
+      if (series) applySeriesData(series, toLineData(ribbons, key))
     }
   }, [candles, show, length, mult, refs])
 }

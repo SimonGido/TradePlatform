@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from 'react'
 import type { ISeriesApi, UTCTimestamp } from 'lightweight-charts'
 import type { GraphicCandle } from '../types'
 import { calculateSqueezeMomentum } from '../utils/squeezeMomentum'
+import { applySeriesData } from '../utils/series'
 
 const SQUEEZE_ON_COLOR = '#ffeb3b'
 
@@ -18,7 +19,8 @@ export function useSqueeze(
     if (!series) return
 
     const squeeze = show ? calculateSqueezeMomentum(candles, length, bbMult, length, kcMult) : []
-    series.setData(
+    applySeriesData(
+      series,
       squeeze.map(s => ({
         time: s.time as UTCTimestamp,
         value: s.momentum,
