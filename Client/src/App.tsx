@@ -49,8 +49,8 @@ function App() {
       <Header symbol={last?.symbol ?? symbol} status={status} />
 
       <main className="main">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <div className="chart-column">
+          <div className="chart-controls">
             <button
               type="button"
               onClick={() => setIsDark(v => !v)}
